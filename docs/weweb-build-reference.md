@@ -156,6 +156,34 @@ Type (Figtree): display 44/52, h1 24/32, h2 20/28, h3 16/24, body 15/22, body-st
 - Bug fixed (2026-11-26): with a photo, Publish stayed on the form. The photo was saved, but the endpoint never sent a response: a `next` after an `if` whose branch runs a try/catch is not executed. Now every path ends in its own return-response (respond_ok / respond_with_photo / respond_photo_failed / respond_invalid). Lesson: in backend workflows, end each branch with its own return-response; don't rely on the `if` action's `next` after a try/catch branch.
 - Verified: no-photo publish returns ok + listing (test listing then set to removed); check-account still replies ok. The user's own photo publish (listing "g", 26 Nov 01:13 UTC) saved the photo correctly.
 
+## Published (2026-11-26)
+- First publish v1 to production: https://plane-wicket-production.weweb.io/ (WeWeb subdomain; can be renamed under "Edit WeWeb subdomain" or a custom domain connected). The editor database and 3 storage files were copied to production.
+- Free plan shows a "Made with WeWeb" badge in the bottom-right corner, which covered the Profile tab. Fixed in v2: the three bottom nav bars (student 08005485…, organiser 64c68379…, admin 6cdd6d1a…) bind padding to '8px 0 64px 0' outside the editor ('8px 0 12px 0' in the editor). Screenshot 46.
+- v3 published "Hide password, fix QR scan, lock phone zoom":
+  - Password inputs (Sign in page c61e2f3b…, popup e5658308…): displayPassword false (it was showing the text).
+  - QR scanner workflow a1f0c0de-0084 now reads `event.code` (falls back to the element value), trims/uppercases, ignores empty scans. The result message moved to the top of the scan panel (a35d8a2d…) so it's visible above the camera on a phone.
+  - App onload workflow f1a2b3c4-5d6e-4f70-8a91-b2c3d4e5f601: viewport meta maximum-scale=1/user-scalable=no + blocks iOS gesture and two-finger pinch + touch-action: manipulation (published app only). Input class umakan/input/input-field now 16px so iOS doesn't zoom on focus. Verified on the live Sign in page.
+- v4 published "Scanner status line and Verify backup" (keep production data, 0 DB changes). Screenshot 47. On the user's phone the camera showed but nothing happened, and there were no logs for the scan workflow or /verify-pickup, so the scanner never reported a read. Added:
+  - "Scanner Status" text (3c5135a8-2d52-4e3c-a61b-49fc4c6c4ae8) under the camera, bound to the scanner's -status / -code / -hasCamera variables: "Camera on. Hold the QR code 15–25 cm…", "Read UMK-xxxx. Checking it now…", "Camera problem…" or "No camera found…".
+  - The typed-code input (2937900b-bb06-40cf-98b8-5da3fff8be92) now starts with whatever the camera read, so tapping Verify works even if the scan event doesn't fire.
+  - Phone result (iPhone, 2026-11-26): the camera showed the QR sharp and close, but the status stayed "Camera on…": WeWeb's QR element never decoded on iOS.
+- v5 published "Custom camera QR scanner (jsQR) that verifies automatically" (keep production data). WeWeb's ww-input-qr-code (8598b6d4…) and its workflow a1f0c0de-0084, plus the v4 status text, were deleted. Now:
+  - "Camera Scanner" ww-html (a6ca4ed6-eb04-4b6f-b3aa-0bf4f5b4dd56) holds the markup only: video (playsinline, muted), a framing square, a hidden "Start camera" button and the status line (#umk-scan-status).
+  - The scanner code runs as a Custom JavaScript step "start_camera" at the end of the Scan Toggle Button workflow (a1f0c0de-0082). It starts only when the panel opens, loads jsQR 1.4.0 from jsDelivr once, opens the back camera, reads about 10 frames a second (the browser's BarcodeDetector on Android, jsQR on iPhone), and stops the camera when the panel closes or the page changes.
+  - When it reads a code (extracts UMK-1234 from the QR text): vibrate → set the new global variable scannedCode (6d76fb07-bbf8-479f-aa93-7cd5fee7d509) → the code box (2937900b…, initValue bound to scannedCode) fills → it presses Verify (workflow a1f0c0de-0085). The same code is ignored for 4 s.
+  - Lesson: inline `<script>` in a ww-html element did NOT run in the editor (even with block comments and no external tag), so behaviour lives in a Custom JavaScript workflow step instead.
+  - PASS on the user's iPhone (2026-11-26): the camera read the student's QR and collected it.
+- v6 "Collected popup after a scan; scanned codes no longer fill the box" (user's requests):
+  - The camera now writes to a new variable cameraCode (ac33daba-2bb9-48c2-9777-8e47e4529b9e) instead of scannedCode; the code box is only for typing. (scannedCode 6d76fb07… is left unused: the code box kept a hidden runtime link to it even after its initValue was cleared, so a fresh variable was the clean fix.)
+  - Verify workflow a1f0c0de-0085: code = cameraCode, else the typed code → save_result → show_popup (showCollectedPopup 86ee99b4-37e3-4215-a00c-d2a3ed51faa9 = result.ok) → reload; finally busy_off → clear cameraCode.
+  - "Collected Popup Overlay" (0a71662e-0c94-41bb-9c7a-e76ab592d68b, fixed, z-index 1000) with card: green check, "Collected!", student name, code, "x of y collected" pill, "Scan next". Tapping anywhere closes it (workflow a1f0c0de-0087). Only shown when ok is true; refused codes keep the red message.
+  - Tested in the editor with a temporary reservation UMK-9998 on Curry puffs (Student A): popup about 1.5 s after the read, code box stayed empty, "Scan next" closed it, typed UMK-9998 again → "This code was already used." with no popup. Test row deleted afterwards. Screenshot 49.
+  - Tested in the editor as PEKOM on Curry puffs: jsQR decoded a QR drawn by our own pickup-QR code ("UMK-2556"); a read of UMK-0000 filled the box, pressed Verify, and the server answered "No reservation with this code on this listing." Screenshot 48. The browser pane blocks the camera, so the live camera read still needs the phone test.
+- Proposal Google Doc "UMakan: Campus Food Rescue App" (1NYtnTISiPCxGURoCvEXjAGnhtU7wvywZkvtY_CAkGx4) technical parts updated 2026-11-26 to the WeWeb backend (section 5 intro, FR1, rules line, objective measurement source, NFR security/availability/privacy, data model incl. new organiser requests row, stack incl. new Hosting row, deliverables, assumptions). Timeline/milestones/week targets untouched.
+- v2 published "Lift bottom nav above the Made with WeWeb badge", keeping production data. Later publishes ask about data: keep "Keep production data" unless you mean to overwrite production with editor data.
+- Google sign-in in production still needs: Production env values for the Google provider + redirect URI https://plane-wicket-production.weweb.io/api/auth/callback/google in Google Cloud + re-publish.
+- Screenshot 45.
+
 ## Google sign-in live in the editor (2026-11-26)
 - User saved Google in Data & API → Authentication → SSO Providers → Google (editor environment only; staging/production still empty — set them after publishing, and add the published callback URL in Google Cloud).
 - googleSignInOn default set to true → "Continue with Google" shows on the Sign in page and in the popup.
@@ -169,3 +197,34 @@ Type (Figtree): display 44/52, h1 24/32, h2 20/28, h3 16/24, body 15/22, body-st
 - A siswamail attempt came back with ?error=state_mismatch (two Google sign-ins overlapped). Sign in page onload now shows "Google sign-in didn't finish…" for any ?error=. New "Signed in as … · Go to the app →" banner (ba456809…, workflow e5a7c3d1…) shows when signed in, since the editor doesn't auto-redirect.
 - PASS (2026-11-26): the developer's own siswamail signed in with Google → account created (provider google, no role = student), check-account allowed it; backend reserve as that account worked (UMK-2263 on Bread and pastries) and was cancelled straight away (portions back to 8).
 - The two WeWeb sample accounts (the developer's personal Gmail and janedoe@wewebtest.com) were deleted on 2026-11-26 at the user's request. Remaining accounts = the UMakan test accounts in docs/test-accounts.md.
+
+## v7 features (2026-11-26): impact card, CO2e, no-show cooldown, pickup rating, countdown, repost
+Factors (estimates, cite in the report): 0.3 kg per portion (sample weight); 2.5 kg CO2e per kg of food (placeholder factor, cite a source such as WRAP/FAO when reporting).
+
+Database
+- reservations: new columns `rating` (text: up/down) and `rated_at` (timestamptz).
+
+Backend
+- Reserve (9db3bf38…): new fairness rule before reserving: noshow_sql counts the student's `expired` reservations in the last 30 days; 3 or more → `ok:false, reason:'cooldown'` with "…you can reserve again from <7 days after the latest miss>". Every branch keeps its own return-response.
+- Impact summary (cf9980b1…): adds `co2e_kg` (estimated kg × 2.5), `ratings_count`, `ratings_up`, `rating_up_pct`.
+- NEW GET /my-impact (e44abbda-0b64-490f-aedf-881262d35f59, authenticated): meals_rescued, kg_rescued, co2e_kg, meals_this_month, campus_meals_this_month, students_this_month, rank_this_month, missed_30d, paused_until.
+- NEW POST /rate-pickup (52aedd28-78fa-4288-b681-1c763a6447db, authenticated): rating up/down, only on the caller's own collected reservation; can be changed.
+- Listing reservations (b870843a…): rows now include `rating`.
+- Table view reservation_detail (e060cc70…): now returns `rating`.
+
+Front end
+- Profile: "Impact Card" (1ed07dbb-f03e-4705-8b60-b26da6da40dc), siswamail accounts only: meals / kg / kg CO2e tiles, "This month: n meals · #rank of N students. UM students rescued M meals this month.", and a fairness line (missed pickups x of 3, or "Reserving is paused until …"). Loaded by page onload a1f0c0de-0090 into variable myImpact (c70a733c-f5fc-4cad-800e-5a3458ccee35).
+- Admin Impact: "Stat Columns 2" (2d72d542-0303-4151-93a6-4a3caab71b5b) with CO2e avoided (est.) and "👍 x% · Food as described (n ratings)"; footnote explains both factors.
+- Your pickup: "Countdown Banner" (3243a355-1904-4af2-9ca9-da2dae7e9834) while reserved: green "39 min left to collect your food.", orange in the last 15 min "Hurry! Only 10 min left… Missed pickups count towards the 3-strike pause.", red when passed. Clock variable nowTick (fc7e985e-0a42-4c7f-9596-6832c19e73a1) updated every 20 s by page onload a1f0c0de-0103 (custom JS).
+- Your pickup: "Rating Panel" (d2af6152-cce2-4557-b1d4-6d0a6f1ed3c5) once collected: "Was the food as described?" 👍 Yes / 👎 No (workflows a1f0c0de-0101 / -0102 → /rate-pickup → refresh reservation_detail). The chosen answer stays highlighted.
+- Listing control rows: "Collected 7:05 PM · 👍" when the student rated.
+- Repost: "Post Again Button" (66089a43-a136-4d17-b4f2-0a9f801e59ce) on closed listings → copies the listing into repostFrom (1992489a-8c0a-4fee-a822-ce3c80378dfe, persists across navigation) → New listing. New listing onload (a1f0c0de-0070) copies food type, halal, vegetarian and allergens into the chips (safety ticks start empty); the 8 text inputs' initValue read repostFrom; "Repost Banner" (05e643d0…) explains what to check. Leaving New listing clears repostFrom (page-unload a1f0c0de-0104). Date defaults to today; time is left empty on purpose.
+
+Tests (editor, 2026-11-26)
+- /my-impact as Student A: 1 meal, 0.3 kg, 0.8 kg CO2e, #1 of 2 this month. Profile card renders (screenshot 51).
+- Cooldown: 3 temporary expired reservations for Student A → reserve refused with the date message, nothing reserved (backend + Listing detail, screenshot 52); Profile shows "Reserving is paused until Thu, 3 Dec, 6:55 pm". Test rows deleted.
+- Countdown: reserved UMK-0808 on Curry puffs (cut-off temporarily moved to +40 min) → "39 min left" (53); clock moved forward → orange "Hurry! Only 10 min left" (54).
+- Rating: PEKOM verified UMK-0808 → pickup shows the rating panel; 👍 saved and highlighted (55). Admin impact this week: ratings_count 1, rating_up_pct 100, co2e_kg 1.5; PEKOM's listing-reservations row has rating up.
+- Repost: closed "Sandwich test" → Post this again → New listing with banner, all 8 text fields and the Snacks chip copied, time empty (50); leaving and returning gives an empty form.
+- Clean-up: UMK-0808 deleted, Curry puffs back to 12 portions and its original cut-off, UMK-1331 rating cleared.
+- Published v7 to production (keep production data). The migration was only: ALTER TABLE reservations ADD COLUMN rating text; ADD COLUMN rated_at timestamptz.

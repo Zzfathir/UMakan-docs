@@ -35,21 +35,23 @@ Sign in with **email + password**, or the **Google "G" button** (section 5). Goo
 5. Go to the pickup point before the collect-by time and show the QR / code to the organiser.
 6. **Reservations** tab: *Active* (waiting to collect) and *Past* (collected, cancelled, expired).
 7. Changed your mind? On Your pickup tap **Cancel reservation**, then **Tap again to cancel** → the portion goes back for someone else.
-8. **Profile**: your access, the "Register as a vendor or organiser" form, Sign out.
+8. **Profile**: your **food rescue impact** card (meals rescued, kg of food, kg CO₂e avoided, this month's rank, campus total, missed pickups), your access, the "Register as a vendor or organiser" form, Sign out.
+9. On **Your pickup**, a countdown shows the time left to collect (orange in the last 15 minutes). After the organiser scans you, rate the food: **👍 Yes / 👎 No**.
 
-Rules: 1 portion per student per listing; the last portion can never go to two people; uncollected reservations are released at the collect-by time.
+Rules: 1 portion per student per listing; the last portion can never go to two people; uncollected reservations are released at the collect-by time. **Fairness:** 3 missed pickups in 30 days pauses reserving for 7 days after the latest miss.
 
 ### Organiser
 1. Sign in → **My listings** (Live / Closed), each with "x of y reserved · z collected".
 2. **+ New** → fill food name, event, type, portions, date, collect-by time, pickup point, faculty, caterer, safety note, dietary/allergens → tick all 3 food-safety boxes → **Publish listing**.
 3. **Listing control** for a listing: reserved/collected counts and the list of students with their codes.
-4. **Scan pickup code** → scan the student's QR with the phone camera, or type the code → "UMK-xxxx collected".
+4. **Scan pickup code** → the camera opens; hold the student's QR in the square and it is checked automatically → a **Collected!** popup (student, code, x of y collected) → **Scan next**. No camera? Type the code and tap Verify.
 5. **Close and record what's left** → enter portions physically left and (optional) weighed kg → **Close listing now**.
-6. **Impact**: meals rescued, verified kg (weighed), estimated kg (portions × 0.3 kg), % picked up, by food type.
+6. **Impact**: meals rescued, verified kg (weighed), estimated kg (portions × 0.3 kg), % picked up, by food type. Students' 👍/👎 show next to each collected code on Listing control.
+7. **Post this again** on a closed listing opens New listing already filled in: set the new date and time and tick the safety checks.
 7. Profile → "Switch to student view" lets an organiser browse like a student (reserving still needs siswamail).
 
 ### Admin (sustainability office)
-1. Sign in → **Impact** for Week / Month / Semester, campus-wide.
+1. Sign in → **Impact** for Week / Month / Semester, campus-wide, including **CO₂e avoided (est.)** and the % of pickups rated 👍.
 2. **Export CSV for SDG / QS reporting** → one row per listing (no student names).
 3. **Live listings (moderation)** → **Remove** → type the reason students will see → **Remove listing now** (open reservations are cancelled). **Keep** closes the box.
 4. **Requests** → Pending / Approved / Declined organiser requests → **Approve**, or **Decline** → type a reason → **Decline request**.
@@ -87,13 +89,20 @@ Use the test accounts in `docs/test-accounts.md` (editor only). Student B is now
 - [x] New listing with a photo → Publish opens Listing control; the photo shows on Browse and on the listing page, credited "Photo: <your organisation>" (tested 2026-11-26; try once on a phone camera too)
 - [ ] New listing without a photo → Browse shows the standard picture for its food type
 - [ ] A student reserves → their name and code appear as Waiting
-- [ ] **On a phone:** Scan the student's QR with the camera → collected
+- [x] **On a phone:** Scan pickup code → the camera opens by itself → hold the student's QR in the square → a green **Collected!** popup shows the student, code and count (tested on iPhone 2026-11-26; popup added in v6) → **Scan next**
 - [ ] Typed code: wrong code refused; right code collected; same code again "already used"
 - [ ] Close listing with portions left + kg → "Listing closed…"; page says "Collect by was…"
 - [ ] Impact numbers match what you did
 
+**New in v7**
+- [ ] Profile (student) shows the impact card with your numbers
+- [ ] Your pickup shows "x min left to collect"; orange in the last 15 minutes
+- [ ] After collecting, 👍/👎 saves and stays highlighted; organiser sees it on Listing control; admin Impact shows the %
+- [ ] Closed listing → Post this again → form pre-filled (set date/time, tick safety)
+- [ ] 3 missed pickups → reserving refused with the "you can reserve again from …" message
+
 **Admin**
-- [ ] Impact Week / Month / Semester load
+- [ ] Impact Week / Month / Semester load (includes CO₂e and ratings)
 - [ ] Export CSV downloads a file in a normal browser (dates in Malaysia time)
 - [ ] Remove a listing with a reason → disappears from Browse
 - [ ] Decline a request with a reason → requester sees the reason on Profile
