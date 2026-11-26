@@ -1,0 +1,10 @@
+# Contains the shared test-account password: share privately, never commit
+docs/test-accounts.md
+
+# Shows a personal Google account (name and email)
+docs/screenshots/39-google-account-chooser.jpg
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store

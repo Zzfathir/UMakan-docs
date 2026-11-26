@@ -1,0 +1,152 @@
+# UMakan: how the app works and how to test it
+
+Updated 2026-11-26. Built in WeWeb ("My project"), WeWeb backend (database + WeWeb Auth).
+
+## 1. Who uses it
+
+| Role | Who | Email allowed | How they get in |
+|---|---|---|---|
+| Visitor | anyone, not signed in | — | can only browse |
+| Student | UM students (the public) | **@siswa.um.edu.my only** | "New here? Create an account" — any other email is refused |
+| Organiser | clubs, faculty offices, campus outlets / vendors | **any email** | "Register as a vendor or organiser" → sends an application + creates the account → an admin approves → can post |
+| Admin | sustainability office | **any email** | account created by the developer / an existing admin in WeWeb with the `admin` role |
+
+How the rule is enforced (server side, can't be bypassed):
+- Sign-up is refused unless the email is @siswa.um.edu.my **or** that email has a pending/approved vendor/organiser application.
+- An applicant's account can't post anything until an admin approves. If the admin approves before the account exists, the organiser role is given automatically when they sign up.
+- Reserving food also checks the account is @siswa.um.edu.my.
+- A student who already has a siswamail account can still ask to become an organiser from Profile.
+
+Sign in with **email + password**, or the **Google "G" button** (section 5). Google follows the same email rule: WeWeb doesn't run sign-up checks for Google, so the app checks the account as soon as Google sends the person back. A non-allowed Google account is removed straight away and signed out with a message.
+
+## 2. The flow, screen by screen
+
+### Vendor / organiser registration
+1. Sign in page → **Register as a vendor or organiser**.
+2. Fill in name, any email, password, organisation/outlet name, type (club, faculty office, campus outlet/vendor), faculty or location, what you'll post.
+3. **Create account** → the application is saved first, then the account is created → you land on Profile: "your request is waiting for the sustainability office".
+4. After an admin approves, sign in again → **My listings**.
+
+### Visitor / student
+1. **Browse** (home page): live food near you. Filters: Meals, Bread, Kuih, Snacks, Drinks, Closing soon, Halal (as stated), Vegetarian. No sign-in needed.
+2. Tap a listing → **Listing detail**: pickup place, collect-by time, dietary info, caterer, portions left.
+3. Tap **Sign in to reserve** → the sign-in popup opens on top of the listing. Sign in (or create an account) → the popup closes and **1 portion is reserved straight away**.
+4. **Your pickup** opens: a QR code + a code like **UMK-1234**, and a 3-step progress (Reserved → Food ready → Collected).
+5. Go to the pickup point before the collect-by time and show the QR / code to the organiser.
+6. **Reservations** tab: *Active* (waiting to collect) and *Past* (collected, cancelled, expired).
+7. Changed your mind? On Your pickup tap **Cancel reservation**, then **Tap again to cancel** → the portion goes back for someone else.
+8. **Profile**: your access, the "Register as a vendor or organiser" form, Sign out.
+
+Rules: 1 portion per student per listing; the last portion can never go to two people; uncollected reservations are released at the collect-by time.
+
+### Organiser
+1. Sign in → **My listings** (Live / Closed), each with "x of y reserved · z collected".
+2. **+ New** → fill food name, event, type, portions, date, collect-by time, pickup point, faculty, caterer, safety note, dietary/allergens → tick all 3 food-safety boxes → **Publish listing**.
+3. **Listing control** for a listing: reserved/collected counts and the list of students with their codes.
+4. **Scan pickup code** → scan the student's QR with the phone camera, or type the code → "UMK-xxxx collected".
+5. **Close and record what's left** → enter portions physically left and (optional) weighed kg → **Close listing now**.
+6. **Impact**: meals rescued, verified kg (weighed), estimated kg (portions × 0.3 kg), % picked up, by food type.
+7. Profile → "Switch to student view" lets an organiser browse like a student (reserving still needs siswamail).
+
+### Admin (sustainability office)
+1. Sign in → **Impact** for Week / Month / Semester, campus-wide.
+2. **Export CSV for SDG / QS reporting** → one row per listing (no student names).
+3. **Live listings (moderation)** → **Remove** → type the reason students will see → **Remove listing now** (open reservations are cancelled). **Keep** closes the box.
+4. **Requests** → Pending / Approved / Declined organiser requests → **Approve**, or **Decline** → type a reason → **Decline request**.
+
+## 3. Test checklist (tick as you go)
+
+Use the test accounts in `docs/test-accounts.md` (editor only). Student B is now an organiser ("FSKTM Office"), so use Student A for student tests, or sign up a new siswamail account.
+
+**Visitor**
+- [ ] Browse loads without signing in; filters change the list
+- [ ] Listing detail shows "Sign in to reserve"
+- [ ] Popup opens; "Create an account" switches to sign-up; empty fields are blocked
+
+**Student (siswamail)**
+- [ ] Sign in from the listing popup → reserved automatically → Your pickup with QR + code
+- [ ] Reserve the same listing again → "You already have a portion from this listing."
+- [ ] Reservations → Active shows it; Past shows collected ones
+- [ ] Cancel → "Tap again to cancel" → cancelled, portions go back up by 1
+- [ ] Profile shows "Student…"; Sign out works
+
+**Email rules**
+- [ ] "Create an account" with a Gmail → refused: "Students: sign up with your @siswa.um.edu.my email…"
+- [ ] "Create an account" with a siswamail → works, lands on Browse
+
+**Vendor / organiser registration (any email)**
+- [ ] Sign in page → "Register as a vendor or organiser" → form shows organisation name, type, faculty, details
+- [ ] Fill it with a Gmail → account created, lands on Profile: "…your organiser request for X is waiting"
+- [ ] That account sees a grey **Students only (siswamail)** button on listings and cannot post yet
+- [ ] Admin → Requests shows the application (name, email) → Approve
+- [ ] Vendor signs out and in → lands on My listings and can post
+
+**Organiser**
+- [ ] Sign in → My listings
+- [ ] New listing: Publish stays locked until the 3 safety boxes are ticked; publishing opens Listing control
+- [x] New listing with a photo → Publish opens Listing control; the photo shows on Browse and on the listing page, credited "Photo: <your organisation>" (tested 2026-11-26; try once on a phone camera too)
+- [ ] New listing without a photo → Browse shows the standard picture for its food type
+- [ ] A student reserves → their name and code appear as Waiting
+- [ ] **On a phone:** Scan the student's QR with the camera → collected
+- [ ] Typed code: wrong code refused; right code collected; same code again "already used"
+- [ ] Close listing with portions left + kg → "Listing closed…"; page says "Collect by was…"
+- [ ] Impact numbers match what you did
+
+**Admin**
+- [ ] Impact Week / Month / Semester load
+- [ ] Export CSV downloads a file in a normal browser (dates in Malaysia time)
+- [ ] Remove a listing with a reason → disappears from Browse
+- [ ] Decline a request with a reason → requester sees the reason on Profile
+- [ ] Approve a request → that account can open My listings and post
+
+**Proposal test: two phones, last portion (repeat 10×)**
+- [ ] Organiser posts a listing with **1 portion**
+- [ ] Two students open it on two phones and tap Reserve at the same moment
+- [ ] Exactly one gets the QR; the other sees "Sorry, the last portion was just taken."
+- [ ] Record the 10 results in the report
+
+## 4. Opening it on your phone
+
+The editor preview only works inside WeWeb, so for phones you **publish** the app:
+
+1. In the WeWeb editor, click **Publish** (top right). This project has never been published, so it goes to **production**.
+2. WeWeb shows the app's address (a `…weweb.io` link). Open it on any phone browser and share it with your team.
+3. On the phone, use the browser menu → **Add to Home screen** so it opens like an app.
+
+Important about the published app:
+- The **first publish copies the editor database** (test accounts, roles, sample listings) to the published app. After that the two databases are separate: changes made in the editor's data don't reach the published app, and real users' data stays in production.
+- Before a real pilot, delete the test accounts and test listings there (and create the real admin account with the `admin` role).
+
+Tip for testing in the editor: in Preview, the user menu above the page ("Connect as") lets you view the app as any test account without typing a password.
+- Free plan limits: about 1,000 page views a month, and the database sleeps when idle (the first load after a quiet period is slower).
+- Re-publish whenever we change something in the editor.
+
+## 5. Google sign-in
+
+**Status (2026-11-26):** set up and switched on in the editor (Data & API → Authentication → SSO Providers → Google). After you publish, set the same Client ID/secret for **Production** there, and add `https://<published address>/api/auth/callback/google` to the redirect URIs in Google Cloud.
+
+Test checklist:
+- [x] Google with a personal Gmail (never applied) → account removed, signed out, "UMakan is for UM students…" message (tested 2026-11-26)
+- [x] Google with a siswamail → signed in as a student; reserving works (tested 2026-11-26)
+
+Tips: if only one Google account is signed in on that browser, Google picks it without asking. Add the other account in Google (accounts.google.com → Add account) to get the chooser. Tap G once and wait; tapping twice can give "Google sign-in didn't finish". In the editor the Sign in page shows a green "Signed in as … · Go to the app →" bar instead of moving on by itself.
+- [ ] Continue with Google with an approved vendor's Google email → lands on My listings
+
+Original setup steps (for reference):
+
+The app is ready: "Continue with Google" buttons are already on the Sign in page and in the popup, hidden until Google is switched on. Google needs a key pair that only you can create:
+
+1. Go to **Google Cloud Console** → create a project "UMakan" → **APIs & Services → OAuth consent screen** → External → app name UMakan, your email as support contact → save.
+2. **Credentials → Create credentials → OAuth client ID → Web application**.
+3. Under **Authorised redirect URIs**, add WeWeb's Google callback for each address the app runs on, for example:
+   - `https://plane-wicket-editor.weweb.io/api/auth/callback/google` (editor)
+   - `https://<your published address>/api/auth/callback/google` (after you publish)
+   Check WeWeb's Google provider settings for the exact URI it expects.
+4. Copy the **Client ID** and **Client secret**.
+5. In WeWeb, open the **WeWeb Auth** settings → **Google** → paste both, enable it, save (WeWeb redeploys the backend). Don't paste the secret in chat. Enter it in WeWeb yourself.
+6. Tell me when it's on: I'll switch the `googleSignInOn` variable to true so the buttons appear, and test it.
+
+Notes:
+- Students can use **Continue with Google** with their siswamail if UM's siswamail is a Google account (it opens in Gmail). Reserving still checks the email ends in @siswa.um.edu.my.
+- Google sign-in leaves the page and comes back to the Sign in page, which sends each role to its home. A visitor who signs in with Google from a listing lands on Browse and taps Reserve again (email + password continues the reservation automatically).
+- While the consent screen is in "Testing" mode, only Google accounts you add as test users can sign in. Publish the consent screen for open use.
