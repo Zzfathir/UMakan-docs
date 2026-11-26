@@ -181,7 +181,7 @@ Type (Figtree): display 44/52, h1 24/32, h2 20/28, h3 16/24, body 15/22, body-st
   - Tested in the editor as PEKOM on Curry puffs: jsQR decoded a QR drawn by our own pickup-QR code ("UMK-2556"); a read of UMK-0000 filled the box, pressed Verify, and the server answered "No reservation with this code on this listing." Screenshot 48. The browser pane blocks the camera, so the live camera read still needs the phone test.
 - Proposal Google Doc "UMakan: Campus Food Rescue App" (1NYtnTISiPCxGURoCvEXjAGnhtU7wvywZkvtY_CAkGx4) technical parts updated 2026-11-26 to the WeWeb backend (section 5 intro, FR1, rules line, objective measurement source, NFR security/availability/privacy, data model incl. new organiser requests row, stack incl. new Hosting row, deliverables, assumptions). Timeline/milestones/week targets untouched.
 - v2 published "Lift bottom nav above the Made with WeWeb badge", keeping production data. Later publishes ask about data: keep "Keep production data" unless you mean to overwrite production with editor data.
-- Google sign-in in production still needs: Production env values for the Google provider + redirect URI https://plane-wicket-production.weweb.io/api/auth/callback/google in Google Cloud + re-publish.
+- Google sign-in in production still needs: Production env values for the Google provider + redirect URI https://umakan-production.weweb.io/api/auth/callback/google in Google Cloud (address renamed later, see "New address") + re-publish.
 - Screenshot 45.
 
 ## Google sign-in live in the editor (2026-11-26)
@@ -228,3 +228,14 @@ Tests (editor, 2026-11-26)
 - Repost: closed "Sandwich test" → Post this again → New listing with banner, all 8 text fields and the Snacks chip copied, time empty (50); leaving and returning gives an empty form.
 - Clean-up: UMK-0808 deleted, Curry puffs back to 12 portions and its original cut-off, UMK-1331 rating cleared.
 - Published v7 to production (keep production data). The migration was only: ALTER TABLE reservations ADD COLUMN rating text; ADD COLUMN rated_at timestamptz.
+
+## New address: umakan subdomain (2026-11-26)
+- Publish tab → pencil next to the address → "Edit WeWeb subdomain" → `umakan` → Save (screenshot 56). WeWeb renamed all three environments at once and reloaded the editor:
+  - Production: https://umakan-production.weweb.io/
+  - Editor: https://umakan-editor.weweb.io/
+  - Staging: umakan-staging.weweb.io (not used on this plan)
+- No republish was needed. The new production address served the app straight away, and its table-view and auth calls all returned 200 (57). Production had no live listings at that moment, so Browse showed "No food right now".
+- The old address https://plane-wicket-production.weweb.io/ now returns 404. Any shared link, poster or QR code that pointed there must be updated. Pickup QR codes only hold the UMK code, so they still work.
+- Sign-in sessions are kept per address, so everyone signs in once more on the new one.
+- Google sign-in: the Google Cloud OAuth client must list the new callbacks, `https://umakan-editor.weweb.io/api/auth/callback/google` and `https://umakan-production.weweb.io/api/auth/callback/google`. The old plane-wicket ones can be removed. Until the editor callback is added, Continue with Google in the editor fails with a redirect_uri_mismatch error.
+- The `-production` part is fixed: the dialog only edits the part before it. A bare address (for example umakan.my or app.umakan.my) means connecting your own domain under "Setup custom domain". WeWeb then says "Domain setup requires a paid plan": a Hosting plan, which needs a paid Seat plan first (58). It also needs a domain you buy. We stay on umakan-production.weweb.io for now.

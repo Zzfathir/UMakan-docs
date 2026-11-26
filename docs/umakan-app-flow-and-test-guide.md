@@ -118,8 +118,8 @@ Use the test accounts in `docs/test-accounts.md` (editor only). Student B is now
 
 The editor preview only works inside WeWeb, so for phones you **publish** the app:
 
-1. In the WeWeb editor, click **Publish** (top right). This project has never been published, so it goes to **production**.
-2. WeWeb shows the app's address (a `…weweb.io` link). Open it on any phone browser and share it with your team.
+1. The app is published at **https://umakan-production.weweb.io/** (renamed from plane-wicket on 2026-11-26; the old link is gone). After changes in the editor, click **Publish** (top right) to update it.
+2. Open that link on any phone browser and share it with your team.
 3. On the phone, use the browser menu → **Add to Home screen** so it opens like an app.
 
 Important about the published app:
@@ -132,7 +132,7 @@ Tip for testing in the editor: in Preview, the user menu above the page ("Connec
 
 ## 5. Google sign-in
 
-**Status (2026-11-26):** set up and switched on in the editor (Data & API → Authentication → SSO Providers → Google). After you publish, set the same Client ID/secret for **Production** there, and add `https://<published address>/api/auth/callback/google` to the redirect URIs in Google Cloud.
+**Status (2026-11-26):** set up and switched on in the editor (Data & API → Authentication → SSO Providers → Google). After you publish, set the same Client ID/secret for **Production** there, and add `https://umakan-production.weweb.io/api/auth/callback/google` to the redirect URIs in Google Cloud. Because the address changed, also replace the editor URI with `https://umakan-editor.weweb.io/api/auth/callback/google`.
 
 Test checklist:
 - [x] Google with a personal Gmail (never applied) → account removed, signed out, "UMakan is for UM students…" message (tested 2026-11-26)
@@ -148,8 +148,8 @@ The app is ready: "Continue with Google" buttons are already on the Sign in page
 1. Go to **Google Cloud Console** → create a project "UMakan" → **APIs & Services → OAuth consent screen** → External → app name UMakan, your email as support contact → save.
 2. **Credentials → Create credentials → OAuth client ID → Web application**.
 3. Under **Authorised redirect URIs**, add WeWeb's Google callback for each address the app runs on, for example:
-   - `https://plane-wicket-editor.weweb.io/api/auth/callback/google` (editor)
-   - `https://<your published address>/api/auth/callback/google` (after you publish)
+   - `https://umakan-editor.weweb.io/api/auth/callback/google` (editor)
+   - `https://umakan-production.weweb.io/api/auth/callback/google` (published app)
    Check WeWeb's Google provider settings for the exact URI it expects.
 4. Copy the **Client ID** and **Client secret**.
 5. In WeWeb, open the **WeWeb Auth** settings → **Google** → paste both, enable it, save (WeWeb redeploys the backend). Don't paste the secret in chat. Enter it in WeWeb yourself.
