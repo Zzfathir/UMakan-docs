@@ -13,7 +13,7 @@ The app is built in **WeWeb** (low-code) with the **WeWeb backend** (PostgreSQL 
 | [docs/umakan-app-flow-and-test-guide.md](docs/umakan-app-flow-and-test-guide.md) | How the app works for each role (student, organiser, admin), the full test checklist, how to open it on a phone, Google sign-in setup |
 | [docs/weweb-build-reference.md](docs/weweb-build-reference.md) | Technical build reference: tables, backend endpoints, table views, pages, workflows, design decisions, test results and fixes |
 | [docs/image-credits.md](docs/image-credits.md) | Sources and licences of the food photos (Wikimedia Commons) |
-| [docs/screenshots/](docs/screenshots/) | Build and test screenshots in order (00–58), for the report and vlog |
+| [docs/screenshots/](docs/screenshots/) | Build and test screenshots in order (00–59), for the report and vlog |
 | [assets/](assets/) | UMakan logo (bread mascot) |
 
 ## Key features
