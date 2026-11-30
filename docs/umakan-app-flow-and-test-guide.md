@@ -108,6 +108,23 @@ Use the test accounts in `docs/test-accounts.md` (editor only). Student B is now
 - [ ] Decline a request with a reason → requester sees the reason on Profile
 - [ ] Approve a request → that account can open My listings and post
 
+**New in v10: waitlist, directions, monthly report, Telegram**
+- [ ] Use a listing with 1 portion. Student A reserves it. Student B sees "Sold out · Join the waitlist", taps it, and sees "You're #1 on the waitlist · Leave".
+- [ ] Student A cancels. Student B's Reservations now shows the portion with its own QR, without B doing anything.
+- [ ] Tapping "Leave" on the waitlist button takes you out of the queue.
+- [ ] "Get directions" on a listing and on Your pickup opens Google Maps at the pickup point.
+- [ ] Admin Impact → Monthly report → "Download <this month>" saves umakan-report-YYYY-MM.csv, with a Total row, then each organiser, then each listing.
+- [x] After setting up Telegram (section 6), posting a listing puts a message in the UMakan channel (tested 2026-11-30 in @umakanalerts); check its link opens the listing on the live app
+
+**New in v13: map pin, auto close-out, release no-shows**
+- [x] New listing: tapping a saved spot (e.g. KK12, FSKTM) moves the pin there; dragging moves it; "Remove pin" clears it (tested in editor 2026-11-30)
+- [x] A listing posted with a pin saves its exact location (tested in editor)
+- [ ] On a phone: the map loads and the pin can be dragged with a finger
+- [ ] "Get directions" on a pinned listing opens Google Maps at the pin, not just the building name
+- [x] Organiser, last 15 minutes before collect-by, a student hasn't collected: "Release 1 no-show" frees the portion; the student shows "Unclaimed" (tested in editor)
+- [ ] With someone on the waitlist, Release gives them the portion and their QR
+- [ ] A listing nobody closes is closed by itself 2 hours after collect-by: the next time anyone opens the app, its no-shows count and it appears in the monthly report
+
 **Proposal test: two phones, last portion (repeat 10×)**
 - [ ] Organiser posts a listing with **1 portion**
 - [ ] Two students open it on two phones and tap Reserve at the same moment
@@ -159,3 +176,21 @@ Notes:
 - Students can use **Continue with Google** with their siswamail if UM's siswamail is a Google account (it opens in Gmail). Reserving still checks the email ends in @siswa.um.edu.my.
 - Google sign-in leaves the page and comes back to the Sign in page, which sends each role to its home. A visitor who signs in with Google from a listing lands on Browse and taps Reserve again (email + password continues the reservation automatically).
 - While the consent screen is in "Testing" mode, only Google accounts you add as test users can sign in. Publish the consent screen for open use.
+
+## 6. Telegram new-food alerts
+
+When an organiser posts or reposts food, the app sends a message to a Telegram channel. It shows the food, portions, pickup point, collect-by time and a "Reserve a portion" link. Students join the channel once and then get normal Telegram notifications on Android and iPhone.
+
+Setup takes about 5 minutes and is done once. You do it yourself, so the bot token never goes into chat:
+1. In Telegram, open **@BotFather**, send `/newbot` and name the bot, for example "UMakan Alerts". It gives you a **bot token**. Keep it private.
+2. Create a **public channel**, for example `@umakan_um` (Channel info → type Public → link name).
+3. In the channel, go to Administrators → **Add admin**, search for your bot and allow "Post messages".
+4. In WeWeb, open the **environment variables** (under Settings or Data & API) and fill in both values for **Editor** and **Production**:
+   - `TELEGRAM_BOT_TOKEN`: paste the token. It is stored encrypted.
+   - `TELEGRAM_CHAT_ID`: your channel name with the @, for example `@umakan_um`.
+5. Republish, keeping production data. Post a test listing and check that the message appears in the channel.
+
+Notes:
+- Until both variables are set, alerts are skipped; posting still works.
+- A Telegram problem never stops a listing from being published.
+- The link in the message always points to the live app (umakan-production.weweb.io), even for listings posted in the editor.

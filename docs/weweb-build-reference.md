@@ -243,3 +243,103 @@ Tests (editor, 2026-11-26)
 ## v8: Profile footnote removed (2026-11-26)
 - The user asked to remove the grey line "UMakan prototype · WIX2002 Project Management · Universiti Malaya" under Sign out on Profile. Deleted the "App Footnote" ww-text (a397d7f8-8b8e-45fb-8c32-74a0087f4b81). Checked in the editor as Student A: Sign out is now the last item above the menu bar (59).
 - Published as v8 ("v8: remove prototype footnote from Profile"), keeping production data. The migration had 0 statements.
+
+## v9: Gmail placeholder on the vendor register form (2026-11-30)
+- The user asked for the organiser register form to suggest a normal email instead of siswamail. On the Sign in page, the Email Input (99119b0b-7d43-418f-9d43-17c2b936c173) placeholder is now a formula: `authMode === 'signup' && wantsOrganiser === true ? 'yourname@gmail.com' : 'yourname@siswa.um.edu.my'`. Sign in and student sign-up still show siswamail. Only the vendor/organiser form shows gmail (60).
+- Published as v9 ("v9: gmail placeholder on vendor register form"), keeping production data. The migration had 0 statements.
+
+## v10: Telegram alerts, waitlist, directions, monthly report (2026-11-30)
+**1. New-food alerts in Telegram**
+- Create listing (13086e38…) now runs: Save listing → "Telegram set up?" (`context.env.TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` both set) → in a try/catch, POST `https://api.telegram.org/bot<token>/sendMessage`, then the photo steps. A failed alert never blocks publishing. Reposts go through the same endpoint, so they alert too.
+- Message (HTML): 🍱 Free food: title · portions · organiser · event · 📍 pickup point, area · ⏰ collect by (MYT) · ✅ Halal (as stated)/Vegetarian · link to `https://umakan-production.weweb.io/listing/<id>`.
+- New environment variables: TELEGRAM_BOT_TOKEN (secure, empty) and TELEGRAM_CHAT_ID (empty). The owner fills both in WeWeb. The token is never typed by the assistant. Alerts stay off until both are set.
+- Test: a listing created as PEKOM with the variables empty published normally, and the Telegram step was skipped.
+
+**2. Waitlist (cancel already existed)**
+- New table `waitlist`: listing_id, student_id, status (waiting/assigned/left), active_key (unique student:listing while waiting), reservation_id, assigned_at.
+- New endpoints:
+  - POST /join-waitlist (464298c4-b4af-4b30-9577-032f3c0e9c5b): siswamail only. The listing must be live, before its cut-off and fully reserved; the student must have no portion and not be in the no-show cooldown. Returns the student's position.
+  - POST /leave-waitlist (74ca1a57-12cf-41ae-a813-67610f2a654b).
+  - GET /my-waitlist (c5b5079c-0fa0-4665-a7f0-f33578f87f73): waiting, position, waiting_count.
+- Cancel reservation (78353dd8…) adds `assign_sql` after the cancel. In one statement it takes the earliest waiting student (FOR UPDATE SKIP LOCKED), decrements portions_left, creates their reservation with a pickup code and marks the waitlist row assigned. The response says whether the portion "went to the next student on the waitlist".
+- Listing detail:
+  - "Waitlist Button" (43502051-11b7-45f2-ab78-19ce3af71152) replaces Reserve when the listing is open but fully reserved and you hold no portion. Its label is "Sold out · Join the waitlist" / "You're #N on the waitlist · Leave".
+  - "Waitlist Note" (f34cb2d6-2a54-4327-9871-747953d27a7e) sits below it.
+  - Click workflow a1f0c0de-0110 asks visitors to sign in first.
+  - The page on-load also calls /my-waitlist.
+  - Variables: myWaitlist (a09da565…) and waitlistBusy (f6728d66…).
+- Tests:
+  - Backend: 1-portion test listing; Student A reserved, Student B joined (#1), A tried to join and was refused ("You already have a portion"), A cancelled, and B got UMK-7160 automatically with portions_left back at 0.
+  - Editor preview as Student A: joined (#1, screenshot 61). B cancelled and A got the portion; the page then showed "You have a portion · View my pickup" (62).
+
+**3. Directions**
+- "Get directions" link added on Listing detail (8b376202…, under the pickup area) and Your pickup (0e880ef1…, under the collect-by time).
+- External link (new tab) to `https://www.google.com/maps/search/?api=1&query=<pickup point>, <area>, Universiti Malaya, Kuala Lumpur`. Checked: clicking it opens a Google tab.
+
+**4. Monthly report**
+- New GET /monthly-report?month=YYYY-MM (dbd34641-4497-4ae0-a1eb-414fcc91c116, admin only). It covers listings posted in that calendar month (Malaysia time).
+- Rows: one Total, then one per organiser, then one per listing. Columns: Listings, Portions offered, Meals collected, No-shows, Cancelled, Given via waitlist, Collection rate %, Thumbs up %, Verified kg, Estimated kg, CO2e avoided kg (est.). No student names.
+- Admin Impact has a new "Monthly report" card with two buttons: "Download <this month> (so far)" (1501c236…, workflow a1f0c0de-0111) and "Download <last month>" (64b6b260…, a1f0c0de-0112). They save `umakan-report-YYYY-MM.csv`. Variable reportBusy (74c433de…).
+- The old link is renamed "Export all listings, all time (CSV)". Screenshot 63.
+- Backend run for 2026-11 on editor data returned the total, PEKOM and 8 listing rows. The download buttons were not clicked in the preview, to avoid saving a file.
+
+**Clean-up and publish**
+- The test listing, its 3 reservations and its waitlist rows were deleted.
+- Published v10, keeping production data. The migration only created the `waitlist` table and its foreign keys.
+
+## v11: Telegram alerts switched on (2026-11-30)
+- The owner created the bot **@UMakan_bot** ("UMakan Alerts") and the public channel **@umakanalerts** (t.me/umakanalerts), made the bot an admin, and pasted the token into TELEGRAM_BOT_TOKEN (Editor and Production) themselves. TELEGRAM_CHAT_ID = `@umakanalerts` in all environments.
+- Fix: the HTTP request action stopped the whole Create listing endpoint when Telegram answered with an error, even with "throw on error" off. The listing was saved, but the app got no reply. The alert is now a `custom-js` step (tg_send) that calls `sendMessage` with `fetch` inside try/catch and returns `{ sent, reason }`. Publishing always continues to the photo steps and the response. The token never appears in its result.
+- Test: a test listing posted as PEKOM returned "Listing published." with `sent: true`. The message appeared in the channel (screenshot 64), and the test listing was deleted afterwards.
+- Published as v11, keeping production data. The migration had 0 statements.
+- Note: the editor's debug run shows the request URL, which includes the token. If the token needs replacing, send /revoke to @BotFather and paste the new token into WeWeb.
+
+## v12: Get directions without the arrow (2026-11-30)
+- At the user's request, both "Get directions" links (Listing detail 8b376202…, Your pickup 0e880ef1…) now read just "Get directions", with no ↗. Published as v12, keeping production data. The migration had 0 statements.
+
+## v13: map pin, saved campus spots, auto close-out, release no-shows (2026-11-30)
+Everything here is free: OpenStreetMap tiles with the Leaflet library (no API key), no paid WeWeb features.
+
+**Map pin on New listing (optional)**
+- Listings have two new optional columns, `pickup_lat` and `pickup_lng`. Create listing takes them as optional parameters and keeps them only when both are numbers in the UM/KL area (lat 2.9–3.4, lng 101.5–101.9).
+- Variable `pickupSpots` (1b6f64c8…) holds 23 saved UM spots: FSKTM, DTC, Kompleks Perdanasiswa, Main Library, Faculties of Science, Engineering, Arts and Social Sciences, Education and Law, the Academy of Islamic Studies, and KK1–KK13. Coordinates were looked up on OpenStreetMap (Nominatim) on 2026-11-30, inside the UM area. Edit the variable to add or fix spots.
+- Variable `pickupPin` (bdeb08fd…) holds `{ lat, lng, label }`; empty means no pin.
+- New listing has a "Map Field" under "Faculty or area":
+  - the label "Exact spot on the map (optional)"
+  - one scrolling row of spot chips (b1d4b587…, workflow a1f0c0de-0122)
+  - the map box (ww-html with `#umk-map`)
+  - a hint line, and "Remove pin" (42cf514b…, workflow a1f0c0de-0123).
+- Page on-load "Start pickup map" (a1f0c0de-0121):
+  - Copies the pin from "Post this again" (repostFrom).
+  - Loads Leaflet 1.9.4 from jsDelivr and draws OpenStreetMap tiles centred on UM.
+  - Tapping the map drops the pin; dragging moves it. Both save to pickupPin. The pin is a green CSS shape, so no image files are needed.
+  - `window.__umkMap.setPin/clearPin` is used by the chips and Remove pin. A ResizeObserver keeps the pin centred.
+- Publish listing (a1f0c0de-0076) now sends `pickup_lat` and `pickup_lng`.
+- The `listing_detail` and `reservation_detail` views now include the pin. Both "Get directions" links use `query=lat,lng` when there is a pin, otherwise the text search. The Telegram alert adds a "(directions)" link.
+- Test in the editor preview:
+  - Tapping KK12, then FSKTM, centred the pin on each.
+  - Dragging moved it, and the hint changed to "Pin set." (65).
+  - A posted listing was saved with pickup_lat 3.128068 and pickup_lng 101.650786.
+
+**Auto close-out (free-plan replacement for a scheduled job)**
+- A `close_past` SQL step runs first in My listings, Reserve, My impact, Impact and Monthly report.
+- It finds live listings more than **2 hours** past collect-by (organisers keep 2 hours to close them and record leftovers or kg themselves) and, in one statement:
+  - sets status closed, with closed_at = collect_by
+  - marks still-reserved reservations as expired (no-shows), with updatedAt = collect_by so the 30-day fairness rule is accurate
+  - inserts a close_outs row (ON CONFLICT DO NOTHING).
+- Test: closed the 6 overdue demo listings in the editor database.
+
+**Release no-shows**
+- POST /release-no-shows (de05918a-1aa3-4fa2-ad57-50c0cb751275), for organisers (own listing) and admins. It only works in the last 15 minutes before collect-by. It:
+  - marks uncollected reservations as expired (missed pickups) and adds the portions back
+  - gives freed portions to the earliest waiting students (each gets a pickup code), with the rest open to anyone.
+- Listing control has a "Release N no-shows" button (c20b6689…, workflow a1f0c0de-0124), shown while live with uncollected reservations. Before the window it is disabled and reads "Release no-shows (from h:mm)".
+- "Release Message" (0a18c006…) explains what the button does, then shows the result. Page on-load a1f0c0de-0125 clears the old message and runs the 20-second clock (nowTick), so the button turns on by itself.
+- Tests:
+  - Backend: Student A reserved a 1-portion listing and Student B waited. The release made A a no-show and gave B the portion.
+  - Editor preview: "Release 1 no-show" appeared (66). After tapping it, the count read 0 of 1 reserved, Student A showed "Unclaimed", and the message read "Released 1 uncollected portion. 1 is open for anyone to reserve or take now." (67).
+
+**Clean-up and publish**
+- Test listings, reservations and waitlist rows were deleted. TELEGRAM_CHAT_ID was emptied for the editor only during tests, then restored.
+- Two earlier tests posted to the real channel ("Test alert: curry puffs", "Release test buns"); the owner should delete them.
+- Published as v13, keeping production data. The migration was only: add `pickup_lat` and `pickup_lng` (float8) to listings.
